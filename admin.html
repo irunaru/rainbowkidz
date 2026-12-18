@@ -319,6 +319,14 @@
       </div>
       <div style="font-size:11px;font-weight:700;color:var(--sub);margin-bottom:5px;">AI 말투 힌트</div>
       <input class="inp" id="acSpeech" placeholder="밝고 장난기 많은 말투, 민초 덕후">
+      <div style="font-size:11px;font-weight:700;color:var(--sub);margin-bottom:5px;margin-top:8px;">🧠 하브루타 역할</div>
+      <select class="sel" id="acPersonality" style="margin-bottom:4px;">
+        <option value="">기본 (질문으로 끝내기)</option>
+        <option value="질문하는 호기심 많은 캐릭터">❓ 질문자 - 왜? 어떻게?</option>
+        <option value="다른 시각으로 반론하는 캐릭터">🔄 반론자 - 나는 좀 다르게 생각해</option>
+        <option value="공감하며 경험을 나누는 캐릭터">💬 공감자 - 나도 그런 적 있어</option>
+      </select>
+      <input class="inp inp-sm" id="acPersonalityCustom" placeholder="직접 입력 (선택사항)" style="margin-bottom:8px;">
       <button class="btn btn-green btn-full" id="acAddBtn" onclick="addCharacter()">➕ 캐릭터 등록</button>
       <div class="status" id="acStatus"></div>
     </div>
@@ -484,6 +492,16 @@
         <div style="margin-top:10px;">
           <div style="font-size:11px;font-weight:700;color:var(--sub);margin-bottom:4px;">AI 말투 힌트 (speech_style)</div>
           <input class="inp" id="fSpeech" placeholder="밝고 장난기 많은 말투, 민초 덕후">
+        </div>
+        <div style="margin-top:10px;">
+          <div style="font-size:11px;font-weight:700;color:var(--sub);margin-bottom:4px;">🧠 하브루타 역할 (personality)</div>
+          <select class="sel" id="fPersonality" style="margin-bottom:4px;">
+            <option value="">기본 (질문으로 끝내기)</option>
+            <option value="질문하는 호기심 많은 캐릭터">❓ 질문자 - 왜? 어떻게?</option>
+            <option value="다른 시각으로 반론하는 캐릭터">🔄 반론자 - 나는 좀 다르게 생각해</option>
+            <option value="공감하며 경험을 나누는 캐릭터">💬 공감자 - 나도 그런 적 있어</option>
+          </select>
+          <input class="inp inp-sm" id="fPersonalityCustom" placeholder="직접 입력 (선택사항)" style="margin-bottom:0;">
         </div>
         <div style="margin-top:2px;">
           <div style="font-size:11px;font-weight:700;color:var(--sub);margin-bottom:4px;">답댓글 반응속도 (분, 기본 30)</div>
@@ -768,6 +786,12 @@
     document.getElementById('fSecret').value   = c.secret||'';
     document.getElementById('fSpeech').value   = c.speech_style||'';
     document.getElementById('fSpeed').value    = c.response_speed||'';
+    // personality: 셀렉트 옵션에 있으면 선택, 없으면 직접입력란에
+    const pVal = c.personality||'';
+    const pSel = document.getElementById('fPersonality');
+    const pOpts = Array.from(pSel.options).map(o=>o.value);
+    if(pOpts.includes(pVal)) { pSel.value=pVal; document.getElementById('fPersonalityCustom').value=''; }
+    else { pSel.value=''; document.getElementById('fPersonalityCustom').value=pVal; }
     document.getElementById('fImgUrl').value   = c.image_url||'';
     // 이미지 썸네일
     const th = document.getElementById('pThumb');
@@ -852,6 +876,7 @@
       dislikes:       document.getElementById('fDislikes').value.trim(),
       secret:         document.getElementById('fSecret').value.trim(),
       speech_style:   document.getElementById('fSpeech').value.trim(),
+      personality:    (document.getElementById('fPersonalityCustom').value.trim() || document.getElementById('fPersonality').value || null),
       response_speed: parseInt(document.getElementById('fSpeed').value)||null,
       image_url:      document.getElementById('fImgUrl').value.trim()||null,
     };
@@ -1220,6 +1245,7 @@
       likes:        document.getElementById('acLikes').value.trim(),
       hobby:        document.getElementById('acHobby').value.trim(),
       speech_style: document.getElementById('acSpeech').value.trim(),
+      personality:  (document.getElementById('acPersonalityCustom').value.trim() || document.getElementById('acPersonality').value || null),
       image_url:    document.getElementById('acImgUrl').value.trim()||null,
     };
     try {
@@ -1227,7 +1253,8 @@
       const d = await safeJson(r);
       if(d.ok) {
         showStatus('acStatus',`✅ ${name} 등록 완료!`,'success');
-        ['acName','acEmoji','acAnimal','acMbti','acLikes','acHobby','acSpeech','acImgUrl'].forEach(id=>{
+        ['acName','acEmoji','acAnimal','acMbti','acLikes','acHobby','acSpeech','acPersonalityCustom','acImgUrl'].forEach(id=>{
+          document.getElementById('acPersonality').value='';
           const el=document.getElementById(id); if(el) el.value='';
         });
         document.getElementById('acThumb').textContent='🐾';
