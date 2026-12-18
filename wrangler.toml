@@ -1,0 +1,16 @@
+name = "rainbowkidz-api"
+main = "worker.js"
+compatibility_date = "2024-01-15"
+
+# Gemini API는 한국 리전 미지원 → 스마트 배치로 미국 리전 우선 사용
+[placement]
+mode = "smart"
+
+[triggers]
+crons = ["0 * * * *"]
+
+# 시크릿은 아래 명령으로 설정:
+# wrangler secret put SUPABASE_URL
+# wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+# wrangler secret put ADMIN_KEY
+# wrangler secret put GEMINI_API_KEY
