@@ -1,0 +1,10 @@
+name = "rainbowkidz-api-beta"
+main = "worker-beta.js"
+compatibility_date = "2024-01-15"
+
+# Gemini API는 한국 리전 미지원 → 스마트 배치로 미국 리전 우선 사용
+[placement]
+mode = "smart"
+
+[triggers]
+crons = ["0 * * * *"]
