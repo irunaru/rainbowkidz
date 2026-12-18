@@ -591,13 +591,16 @@ const API = 'https://rainbowkidz-api.irunaru.workers.dev/api/v1';
     const ONE_DAY = 24 * 60 * 60 * 1000;
     // 원조 배치 기준: 최초 등록일 + 48시간 이내 = 원조 멤버
     const firstBatch = times.length ? times[0] + ONE_DAY * 2 : 0;
+    // 전학생 배지는 등록 후 30일까지만 표시
+    const NEW_CHAR_PERIOD = ONE_DAY * 30;
+    const isTransfer = t => t > firstBatch && (now - t) < NEW_CHAR_PERIOD;
 
     // 전학생은 최상단 고정, 나머지는 활동점수순 유지
     const sorted = [...characters].sort((a, b) => {
       const at = a.created_at ? new Date(a.created_at).getTime() : 0;
       const bt = b.created_at ? new Date(b.created_at).getTime() : 0;
-      const aNew = at > firstBatch;
-      const bNew = bt > firstBatch;
+      const aNew = isTransfer(at);
+      const bNew = isTransfer(bt);
       if (aNew && !bNew) return -1;
       if (!aNew && bNew) return  1;
       return 0; // 같은 그룹 내 기존 순서(점수순) 유지
@@ -607,7 +610,7 @@ const API = 'https://rainbowkidz-api.irunaru.workers.dev/api/v1';
     grid.innerHTML = sorted.map(c => {
       const isUnread  = getVisit(c.id) === 0;
       const charTime  = c.created_at ? new Date(c.created_at).getTime() : 0;
-      const isNewChar = charTime > firstBatch;
+      const isNewChar = isTransfer(charTime);
       const imgHtml = c.image_url
         ? `<img src="${esc(c.image_url)}" alt="${esc(c.display_name)}" data-emoji="${esc(c.emoji||'🙂')}" onerror="this.parentElement.removeChild(this);this.parentElement.textContent=this.dataset.emoji">`
         : '';
@@ -1057,10 +1060,12 @@ const API = 'https://rainbowkidz-api.irunaru.workers.dev/api/v1';
     document.getElementById('writeBody').focus();
     document.getElementById('writeError').textContent = '';
   }
-  function closeWrite() {
-    const body = document.getElementById('writeBody').value.trim();
-    if ((body.length >= 10 || writeImgFile) &&
-        !confirm('작성 중인 내용이 사라집니다. 정말 닫을까요?')) return;
+  function closeWrite(force = false) {
+    if (!force) {
+      const body = document.getElementById('writeBody').value.trim();
+      if ((body.length >= 10 || writeImgFile) &&
+          !confirm('작성 중인 내용이 사라집니다. 정말 닫을까요?')) return;
+    }
     document.getElementById('writeOverlay').classList.add('hidden');
     writeImgFile = null;
     document.getElementById('writeImgPreview').innerHTML = '';
@@ -1111,8 +1116,7 @@ const API = 'https://rainbowkidz-api.irunaru.workers.dev/api/v1';
       });
       const d = await r.json();
       if (d.ok) {
-        document.getElementById('writeBody').value  = '';
-        closeWrite();
+        closeWrite(true);
         // 새 글을 피드 맨 앞에 즉시 삽입 (스크롤 튐 없음)
         if (d.post) {
           feedPosts.unshift(d.post);
@@ -1122,7 +1126,7 @@ const API = 'https://rainbowkidz-api.irunaru.workers.dev/api/v1';
         } else {
           await loadFeed(true);
         }
-      } else if (d.error === 'nickname_required') { myNickname = null; closeWrite(); openNickModal('글을 쓰려면 닉네임이 필요해요!'); }
+      } else if (d.error === 'nickname_required') { myNickname = null; document.getElementById('writeOverlay').classList.add('hidden'); openNickModal('글을 쓰려면 닉네임이 필요해요!'); }
       else if (d.error === 'rate_limit_post') { errEl.textContent = '너무 빠릅니다. 잠시 후 다시 시도해주세요'; }
       else { errEl.textContent = d.error || '오류가 발생했어요'; }
     } catch { errEl.textContent = '오류가 발생했어요'; }
