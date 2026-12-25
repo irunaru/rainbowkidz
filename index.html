@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>🌈 무지개 유치원 & 어린이집</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
   <style>
     * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -258,6 +259,154 @@
     .logo-main { color:#7a2e0e; }
     .logo-sub { color:#9a4a12; font-weight:700; }
     .notice-card { border-left:6px solid #e8590c; background:linear-gradient(180deg,#fffdf5,#fff8e6); }
+  
+    /* ===== Rainbow Little World (2026-12-25 redesign) ===== */
+    :root{
+      --bg:#FFF9F0; --card:#FFFFFF; --text:#454545; --sub:#6F6A63; --sub2:#8A857D;
+      --border:#F3E2CF; --accent:#C94F6D; --yar:#A96F0B; --blue:#4A6FD4; --green:#2E8B6E;
+      --pink:#FFB7C5; --butter:#FFD98E; --mint:#A8DCCB; --lavender:#B9C8F5; --cream:#FFF9F0;
+      --radius-card:22px; --radius-icon:999px; --radius-pill:999px; --radius:22px;
+      --shadow-card:0 6px 24px rgba(180,130,90,.10),0 1px 4px rgba(180,130,90,.06);
+      --shadow:0 6px 24px rgba(180,130,90,.10),0 1px 4px rgba(180,130,90,.06);
+    }
+    html{scroll-behavior:smooth}
+    body{font-family:'Pretendard Variable',Pretendard,'Noto Sans KR',-apple-system,sans-serif;color:var(--text);letter-spacing:-.01em;
+      background:
+        radial-gradient(560px 320px at 8% -60px,rgba(255,183,197,.38),transparent 65%),
+        radial-gradient(520px 300px at 96% 120px,rgba(168,220,203,.34),transparent 65%),
+        radial-gradient(620px 340px at 50% 108%,rgba(185,200,245,.26),transparent 65%),
+        var(--cream);
+      background-attachment:fixed}
+    button,a,input,textarea{font-family:inherit}
+    :focus-visible{outline:3px solid rgba(201,79,109,.45);outline-offset:2px}
+    .header{background:rgba(255,255,255,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(243,226,207,.9)}
+    .header-inner{max-width:920px;padding:12px 20px}
+    .header-inner a{white-space:nowrap}
+    .logo-text{min-width:0}
+    .logo-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw}
+    .logo-main{color:var(--text);font-size:19px;font-weight:800}
+    .logo-sub{color:var(--sub);font-weight:600}
+    .logo-emoji{font-size:30px}
+    .header-title{font-size:18px;font-weight:800;color:var(--text)}
+    .container{max-width:920px;padding-bottom:128px}
+    .section-header{padding:26px 20px 12px}
+    .section-title{font-size:20px;font-weight:800;letter-spacing:-.02em}
+    .section-sub{color:var(--sub);font-weight:600}
+    .notice-section{padding:18px 20px 0}
+    .notice-card{background:linear-gradient(135deg,#FFFDF7,#FFF3D9);border:1px solid #F6DFB4;border-left:6px solid var(--butter);border-radius:var(--radius-card);padding:18px 20px;box-shadow:var(--shadow-card);transition:transform .18s ease,box-shadow .18s ease}
+    .notice-card:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(180,130,90,.15)}
+    .notice-label{color:#A96F0B;font-size:12px}
+    .notice-title{font-size:16px;font-weight:800}
+    .notice-body{font-size:14px;line-height:1.65}
+    .load-more{border-radius:var(--radius-pill);border:1px solid var(--border);box-shadow:var(--shadow-card);color:var(--text);font-weight:700;transition:transform .15s ease}
+    .load-more:hover{transform:translateY(-1px)}
+    .skel{background:linear-gradient(90deg,#FFF3E2 25%,#FFE9D6 50%,#FFF3E2 75%);background-size:200% 100%}
+    .spinner{border-color:#F6DFB4;border-top-color:var(--accent)}
+    #globalLoader,#loader{background:rgba(255,249,240,.97)}
+    .device-toast{background:#454545;border-radius:var(--radius-pill);box-shadow:0 10px 28px rgba(69,69,69,.25)}
+    /* segmented tabs */
+    .tab-bar,.sort-tab-bar{display:flex;gap:4px;margin:4px 20px 6px;padding:4px;background:#fff;border:1px solid var(--border);border-radius:var(--radius-pill);box-shadow:var(--shadow-card)}
+    .tab-btn,.sort-tab{flex:1;border:none;border-bottom:none;margin:0;border-radius:var(--radius-pill);padding:11px 0;min-height:44px;font-size:14px;font-weight:700;color:var(--sub);background:transparent;cursor:pointer;transition:background .18s ease,color .18s ease}
+    .tab-btn.active,.sort-tab.active{background:linear-gradient(120deg,var(--pink),var(--butter));color:#454545;box-shadow:0 4px 14px rgba(255,183,197,.55)}
+    .ctab{border-radius:var(--radius-pill);background:#fff}
+    .ctab-active{background:var(--butter);border-color:var(--butter);color:#454545}
+    /* cards */
+    .feed-section{padding:14px 20px 0;display:grid;gap:16px}
+    .feed-card,.post-card{background:var(--card);border:1px solid rgba(243,226,207,.85);border-radius:24px;padding:20px;margin:0 0 16px;box-shadow:var(--shadow-card);transition:transform .18s ease,box-shadow .18s ease}
+    .feed-card{margin-bottom:0}
+    .feed-card:hover,.post-card:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(180,130,90,.16)}
+    .feed-avatar,.post-avatar,.comment-avatar,.profile-avatar,.detail-hero-avatar,.item-avatar{border-radius:50%;background:linear-gradient(135deg,#FFE3EA,#FFF3D9);border:2px solid #fff;box-shadow:0 3px 10px rgba(180,130,90,.18)}
+    .feed-avatar{width:52px;height:52px;font-size:26px}
+    .feed-char-name,.post-author-name{font-size:15px;font-weight:800}
+    .feed-time,.post-author-time{color:var(--sub2);font-size:11px}
+    .feed-title,.post-title{font-size:17px;font-weight:800;line-height:1.45;letter-spacing:-.02em}
+    .feed-body,.post-body{font-size:14.5px;line-height:1.6;color:#5C574F;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .feed-thumb{width:118px;height:118px;border-radius:20px}
+    .feed-wide{aspect-ratio:4/3;border-radius:20px;margin-top:14px}
+    .detail-media img,.detail-media video{border-radius:18px}
+    .feed-footer,.post-footer{margin-top:14px;padding-top:12px;border-top:1px dashed var(--border)}
+    .yar-btn,.detail-yar{background:#FFF9F0;border:1.5px solid var(--border);color:var(--sub);min-height:40px;transition:transform .15s ease,background .15s ease}
+    .yar-btn:hover,.detail-yar:hover{transform:translateY(-1px);background:#FFF3D9}
+    .yar-btn.active,.detail-yar.active{background:#FFF0CF;border-color:#EBC26E;color:#8A5A00}
+    .mine-badge{background:#E4F4EE;color:#22735A}
+    .post-badge{background:#FFE3EA;color:#B03A57;border-radius:var(--radius-pill)}
+    /* friends */
+    .char-scroll-wrap{padding:4px 20px 14px}
+    .char-grid{gap:14px}
+    .char-item{width:136px;background:#fff;border:1px solid rgba(243,226,207,.9);border-radius:26px;padding:18px 8px 14px;box-shadow:var(--shadow-card);transition:transform .18s ease,box-shadow .18s ease}
+    .char-item:hover{transform:translateY(-4px);box-shadow:0 16px 34px rgba(180,130,90,.18)}
+    .char-icon{width:98px;height:98px;border-radius:50%;border:3px solid #fff;font-size:48px;background:linear-gradient(135deg,#FFE3EA,#FFF3D9);box-shadow:0 6px 18px rgba(180,130,90,.20)}
+    .char-item:nth-child(4n+2) .char-icon{background:linear-gradient(135deg,#DFF3EA,#FFF3D9)}
+    .char-item:nth-child(4n+3) .char-icon{background:linear-gradient(135deg,#E3E9FD,#FFE3EA)}
+    .char-item:nth-child(4n+4) .char-icon{background:linear-gradient(135deg,#FFF0CF,#DFF3EA)}
+    .char-name{width:100%;font-size:14px;font-weight:800;color:var(--text)}
+    .new-char-badge{background:var(--pink);color:#454545}
+    .unread-badge{background:var(--accent);border-color:#fff}
+    /* bottom nav: floating pill */
+    .bottom-nav{left:50%;right:auto;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(560px,calc(100% - 24px));background:rgba(255,255,255,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:30px;box-shadow:0 16px 40px rgba(160,110,70,.22);padding:8px}
+    .bottom-nav a{border-radius:22px;min-height:56px;font-size:11px;font-weight:700;color:var(--sub);transition:background .18s ease,color .18s ease}
+    .bottom-nav a.active{background:#E4F4EE;color:var(--text)}
+    .nav-icon{font-size:27px;line-height:1.1}
+    .bottom-nav a.nav-create{color:var(--text)}
+    .bottom-nav a.nav-create .nav-create-icon{width:56px!important;height:56px!important;border-radius:50%!important;background:linear-gradient(135deg,var(--pink),var(--butter))!important;border:4px solid var(--cream);box-shadow:0 10px 24px rgba(255,160,180,.55);transform:translateY(-22px);margin-bottom:-18px;font-size:24px!important;display:flex;align-items:center;justify-content:center;transition:transform .18s ease}
+    .bottom-nav a.nav-create:hover .nav-create-icon{transform:translateY(-26px) scale(1.04)}
+    /* overlays / panels / forms */
+    .overlay,.write-overlay,.modal,.nick-overlay,.nick-modal,.confirm-overlay{background:rgba(69,57,48,.46);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+    .detail-panel,.profile-panel,.write-panel{border-radius:30px 30px 0 0;max-width:720px;box-shadow:0 -12px 44px rgba(120,85,55,.22)}
+    .detail-title{font-size:20px;font-weight:800;letter-spacing:-.02em}
+    .detail-body{font-size:15px;line-height:1.8;color:#4E4A44}
+    .profile-name{font-size:22px;font-weight:800}
+    .profile-tag{background:#FFF3D9;border-color:#F6DFB4;color:#7A5A17}
+    .profile-post{background:var(--cream);border:1px solid var(--border);border-radius:16px}
+    .write-textarea,.write-input,.comment-input,.nick-input,.modal-input,.modal-textarea{border:1.5px solid var(--border);border-radius:16px;background:#FFFDF9}
+    .comment-input{border-radius:var(--radius-pill)}
+    .write-textarea:focus,.write-input:focus,.comment-input:focus,.nick-input:focus,.modal-input:focus,.modal-textarea:focus{border-color:var(--pink);box-shadow:0 0 0 4px rgba(255,183,197,.30);outline:none}
+    .write-submit,.comment-send,.nick-btn,.modal-submit{background:linear-gradient(120deg,var(--pink),var(--butter));color:#454545;font-weight:800;border:none;border-radius:var(--radius-pill);box-shadow:0 8px 20px rgba(255,183,197,.5);transition:transform .15s ease}
+    .write-submit:hover,.comment-send:hover,.nick-btn:hover,.modal-submit:hover{transform:translateY(-1px)}
+    .write-close,.detail-close,.modal-cancel{background:var(--cream);border:1px solid var(--border);border-radius:var(--radius-pill)}
+    .write-img-btn{background:#E4F4EE;border-color:#CBE9DC;color:#22735A}
+    .nick-box,.modal-box,.confirm-box{border-radius:26px;box-shadow:0 24px 60px rgba(120,85,55,.28)}
+    .comment-item{border-bottom:1px dashed var(--border)}
+    .comment-nick{font-size:13px;font-weight:800}
+    .comment-body{font-size:14px;line-height:1.65;color:#4E4A44}
+    /* hero: 그림 중심 */
+    .hero{margin:20px 20px 4px;border-radius:32px;position:relative;overflow:hidden;background:linear-gradient(180deg,#FFF6E3,#FFE9F0);border:1px solid rgba(255,255,255,.8);box-shadow:var(--shadow-card)}
+    .hero-scene{display:block;width:100%;height:auto}
+    .hero-text{position:absolute;left:16px;right:16px;bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none}
+    .hero-title{font-size:clamp(22px,5.4vw,36px);line-height:1.15;font-weight:800;letter-spacing:-.02em;color:#454545;background:rgba(255,255,255,.9);border-radius:var(--radius-pill);padding:10px 18px;box-shadow:0 6px 20px rgba(120,85,55,.18)}
+    .hero-date{background:rgba(255,255,255,.9);border-radius:var(--radius-pill);padding:9px 14px;font-size:13px;font-weight:700;color:#6B6257;white-space:nowrap;box-shadow:0 6px 20px rgba(120,85,55,.15)}
+    @media (min-width:760px){
+      .char-scroll-wrap{overflow:visible}
+      .char-grid{flex-wrap:wrap;width:auto}
+      .char-item{flex:1 1 136px;max-width:168px}
+    }
+    @media (min-width:880px){
+      .feed-section{grid-template-columns:1fr 1fr;align-items:start}
+    }
+    @media (max-width:480px){
+      .header-inner{padding:10px 14px}
+      .logo-emoji{font-size:23px}
+      .logo-main{font-size:17px}
+      .header-inner>div{gap:6px!important}
+      .header-inner>div>button{width:38px!important;height:38px!important}
+      .header-inner>div>a{padding:8px 10px!important;font-size:11px!important}
+      .logo-sub{max-width:36vw}
+      .logo{gap:4px;min-width:0}
+      .logo-sub{font-size:10px}
+      .hero{margin:14px 14px 2px;border-radius:28px}
+      .hero-text{left:10px;right:10px;bottom:10px}
+      .hero-date{display:none}
+      .notice-section{padding:14px 14px 0}
+      .section-header{padding:22px 14px 10px}
+      .char-scroll-wrap{padding:4px 14px 12px}
+      .feed-section{padding:12px 14px 0}
+      .tab-bar,.sort-tab-bar{margin:4px 14px 6px}
+      .feed-card,.post-card{padding:17px;border-radius:22px}
+    }
+    @media (prefers-reduced-motion:reduce){
+      html{scroll-behavior:auto}
+      *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+    }
   </style>
 </head>
 <body>
@@ -287,6 +436,45 @@
 </div>
 
 <div class="container">
+  <section class="hero" aria-label="무지개 유치원 소개">
+    <svg class="hero-scene" viewBox="0 0 800 420" role="img" aria-label="무지개와 친구들 그림">
+      <defs>
+        <linearGradient id="heroSky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#FFF6E3"/><stop offset="1" stop-color="#FFE3EA"/>
+        </linearGradient>
+      </defs>
+      <rect width="800" height="420" fill="url(#heroSky)"/>
+      <g stroke="#FFD98E" stroke-width="7" stroke-linecap="round">
+        <path d="M688 34v-20M724 48l14-14M652 48l-14-14M736 84h20M640 84h-20"/>
+      </g>
+      <circle cx="688" cy="84" r="34" fill="#FFD98E"/>
+      <circle cx="677" cy="78" r="4" fill="#454545"/><circle cx="699" cy="78" r="4" fill="#454545"/>
+      <path d="M676 92q12 10 24 0" stroke="#454545" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <g fill="none" stroke-linecap="round">
+        <path d="M110 372 A290 290 0 0 1 690 372" stroke="#FFB7C5" stroke-width="42"/>
+        <path d="M162 372 A238 238 0 0 1 638 372" stroke="#FFD98E" stroke-width="40"/>
+        <path d="M212 372 A188 188 0 0 1 588 372" stroke="#A8DCCB" stroke-width="38"/>
+        <path d="M260 372 A140 140 0 0 1 540 372" stroke="#B9C8F5" stroke-width="36"/>
+      </g>
+      <g fill="#FFFFFF">
+        <ellipse cx="118" cy="368" rx="72" ry="30"/><ellipse cx="168" cy="348" rx="52" ry="28"/>
+        <ellipse cx="682" cy="368" rx="72" ry="30"/><ellipse cx="632" cy="348" rx="52" ry="28"/>
+        <ellipse cx="120" cy="96" rx="52" ry="22"/><ellipse cx="156" cy="82" rx="38" ry="20"/>
+      </g>
+      <path d="M0 420 Q200 330 420 392 T800 380 V420 Z" fill="#CDEBDD"/>
+      <path d="M0 420 Q260 356 520 404 T800 402 V420 Z" fill="#A8DCCB" opacity=".65"/>
+      <g font-size="30" fill="#FFC4D1">
+        <text x="238" y="96">✦</text><text x="548" y="70">✦</text><text x="96" y="196">✦</text><text x="664" y="210">✦</text>
+      </g>
+      <g font-size="58">
+        <text x="300" y="398">🦆</text><text x="372" y="404">🐸</text><text x="444" y="398">🐰</text>
+      </g>
+    </svg>
+    <div class="hero-text">
+      <h1 class="hero-title">🌈 무지개 유치원에 왔어요!</h1>
+      <span class="hero-date" id="heroDate">오늘도 반가워요 ☀️</span>
+    </div>
+  </section>
   <div class="notice-section" id="noticeSection">
     <div class="skel" style="height:72px;margin-bottom:10px;"></div>
   </div>
@@ -322,8 +510,8 @@
 <!-- 바텀 네비 -->
 <div class="bottom-nav">
   <a href="index.html" class="active"><span class="nav-icon">🏠</span>홈</a>
-  <a href="#" onclick="openWrite();return false;" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 0 6px;text-decoration:none;color:var(--sub);font-size:10px;font-weight:600;gap:2px;">
-    <span style="width:42px;height:28px;background:var(--text);border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:18px;">✏️</span>글쓰기
+  <a href="#" class="nav-create" onclick="openWrite();return false;" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 0 6px;text-decoration:none;color:var(--sub);font-size:10px;font-weight:600;gap:2px;">
+    <span class="nav-create-icon" style="width:42px;height:28px;background:var(--text);border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:18px;">✏️</span>글쓰기
   </a>
   <a href="mypage.html"><span class="nav-icon">👤</span>내 페이지</a>
 </div>
@@ -1313,5 +1501,16 @@ const API = 'https://rainbowkidz-api.irunaru.workers.dev/api/v1';
   }
 
 })();
-</script></body>
+</script>
+<script>
+  // 히어로 날짜 인사
+  (function(){
+    var el = document.getElementById('heroDate');
+    if (!el) return;
+    var now = new Date();
+    var days = ['일요일','월요일','화요일','수요일','목요일','금요일','토요일'];
+    el.textContent = '☀️ ' + (now.getMonth()+1) + '월 ' + now.getDate() + '일 ' + days[now.getDay()] + ' · 오늘도 반가워요';
+  })();
+</script>
+</body>
 </html>

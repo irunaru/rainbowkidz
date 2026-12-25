@@ -1485,10 +1485,16 @@ export default {
       const title   = sanitize(body?.title  || '').slice(0, 80);
       const content = sanitize(body?.body   || '').slice(0, 5000);
       if (content.length < 5) return bad('body_too_short');
+      const patch = { title, body: content };
+      if (body && Object.prototype.hasOwnProperty.call(body, 'media_url')) {
+        const mediaUrl = body.media_url ? String(body.media_url).slice(0, 1000) : null;
+        if (mediaUrl && !/^https:\/\//.test(mediaUrl)) return bad('invalid_media_url');
+        patch.media_url = mediaUrl;
+      }
       const res = await supabase(`/rest/v1/posts?id=eq.${postId}`, {
         method: 'PATCH',
         headers: { Prefer: 'return=minimal' },
-        body: JSON.stringify({ title, body: content }),
+        body: JSON.stringify(patch),
       });
       if (!res.ok) return bad('supabase_error', 502);
       return json({ ok: true });
