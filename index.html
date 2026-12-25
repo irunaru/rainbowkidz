@@ -254,11 +254,11 @@
   img[data-lightbox="1"]{cursor:zoom-in}
   
     /* ── 2027 새해 테마 ── */
-    :root { --bg:#ffe0e0; --accent:#e8590c; --border:#f3d9a4; }
-    .header { background:linear-gradient(90deg,#ff8787,#e03131); border-bottom:none; }
-    .logo-main { color:#7a2e0e; }
-    .logo-sub { color:#9a4a12; font-weight:700; }
-    .notice-card { border-left:6px solid #e8590c; background:linear-gradient(180deg,#fffdf5,#fff8e6); }
+    :root { --bg:#FFF9F0; --accent:#C94F6D; --border:#F3E2CF; }
+    .header { background:rgba(255,255,255,.86); border-bottom:1px solid rgba(243,226,207,.9); }
+    .logo-main { color:#454545; }
+    .logo-sub { color:#6F6A63; font-weight:600; }
+    .notice-card { border-left:6px solid #FFD98E; background:linear-gradient(135deg,#FFFDF7,#FFF3D9); }
   
     /* ===== Rainbow Little World (2026-12-25 redesign) ===== */
     :root{
@@ -408,6 +408,16 @@
       html{scroll-behavior:auto}
       *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
     }
+
+    /* loading / empty / error states (2026-12-25 2차 점검) */
+    .state-box{background:#fff;border:1px dashed var(--border);border-radius:24px;padding:36px 20px;text-align:center;color:var(--sub);box-shadow:var(--shadow-card)}
+    .state-box .state-icon{font-size:44px;margin-bottom:10px}
+    .state-box .state-text{font-size:15px;font-weight:800;color:var(--text);margin-bottom:6px}
+    .state-box .state-sub{font-size:13px;margin-bottom:16px}
+    .retry-btn{padding:11px 26px;background:linear-gradient(120deg,var(--pink),var(--butter));color:#454545;border:none;border-radius:var(--radius-pill);font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;min-height:44px;box-shadow:0 8px 20px rgba(255,183,197,.45)}
+    .retry-btn:active{transform:scale(.97)}
+    #globalLoader,#loader{transition:opacity .25s ease}
+    #globalLoader.hidden,#loader.hidden{opacity:0;pointer-events:none}
   </style>
 </head>
 <body>
@@ -423,10 +433,10 @@
 <div class="header">
   <div class="header-inner">
     <a class="logo" href="index.html">
-      <span class="logo-emoji">🌈🧧</span>
+      <span class="logo-emoji">🌈</span>
       <span class="logo-text">
         <span class="logo-main">무지개</span>
-        <span class="logo-sub">유치원 & 어린이집 · 2027 새해 복 많이 받으세요 🧧</span>
+        <span class="logo-sub">유치원 & 어린이집 · 2027 새해 복 많이 받으세요 ✨</span>
       </span>
     </a>
     <div style="display:flex;gap:8px;align-items:center;">
@@ -650,6 +660,14 @@ const API = 'https://rainbowkidz-api.irunaru.workers.dev/api/v1';
   let commentSort     = 'latest';
 
   const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  // 타임아웃 있는 fetch: 응답이 매달려도 화면이 갇히지 않게 함
+  const fetchT = async (url, opts = {}, ms = 8000) => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), ms);
+    try { return await fetch(url, { ...opts, signal: ctrl.signal }); }
+    finally { clearTimeout(timer); }
+  };
+
   const relTime = d => {
     const s = (Date.now() - new Date(d)) / 1000;
     if (s < 60)     return '방금';
@@ -687,7 +705,7 @@ const API = 'https://rainbowkidz-api.irunaru.workers.dev/api/v1';
   // ── 게스트 초기화
   async function initGuest() {
     try {
-      const r = await fetch(apiUrl('/guest/init'), {
+      const r = await fetchT(apiUrl('/guest/init'), {
         method:'POST', credentials:'include',
         headers:{'Content-Type':'application/json'},
         body: JSON.stringify({ existing_gid: localStorage.getItem('rkGuestId') || null }),
@@ -704,7 +722,7 @@ const API = 'https://rainbowkidz-api.irunaru.workers.dev/api/v1';
       }
       localStorage.setItem('rkSeen', '1');
       try {
-        const m = await fetch(apiUrl('/me', true), { credentials:'include' });
+        const m = await fetchT(apiUrl('/me', true), { credentials:'include' });
         if (m.ok) {
           const md = await m.json();
           myNickname = md.guest?.nickname || null;
@@ -719,11 +737,14 @@ const API = 'https://rainbowkidz-api.irunaru.workers.dev/api/v1';
   async function loadNotices() {
     const sec = document.getElementById('noticeSection');
     try {
-      const r = await fetch(`${API}/notices?limit=10`);
+      const r = await fetchT(`${API}/notices?limit=10`);
+      if (!r.ok) throw new Error('notice_load_failed');
       const d = await r.json();
       allNotices = d.notices || [];
       renderNotices();
-    } catch { sec.innerHTML = ''; }
+    } catch {
+      sec.innerHTML = '<div class="state-box"><div class="state-icon">📌</div><div class="state-text">공지를 불러오지 못했어요</div><div class="state-sub">잠시 뒤에 다시 눌러보세요</div><button class="retry-btn" onclick="loadNotices()">다시 불러오기</button></div>';
+    }
   }
 
   function renderNotices() {
@@ -767,11 +788,16 @@ const API = 'https://rainbowkidz-api.irunaru.workers.dev/api/v1';
   // ── 캐릭터
   async function loadCharacters() {
     try {
-      const r = await fetch(`${API}/characters`);
-      if (r.ok) { const d = await r.json(); characters = d.characters?.length ? d.characters : MOCK_CHARS; }
-      else { characters = MOCK_CHARS; }
-    } catch { characters = MOCK_CHARS; }
-    renderCharGrid();
+      const r = await fetchT(`${API}/characters`);
+      if (!r.ok) throw new Error('characters_load_failed');
+      const d = await r.json();
+      characters = d.characters || [];
+      renderCharGrid();
+    } catch {
+      document.getElementById('charCount').textContent = '';
+      document.getElementById('charGrid').innerHTML =
+        '<div class="state-box" style="width:min(88vw,420px)"><div class="state-icon">🐰</div><div class="state-text">친구들을 불러오지 못했어요</div><div class="state-sub">잠시 뒤에 다시 눌러보세요</div><button class="retry-btn" onclick="loadCharacters()">다시 불러오기</button></div>';
+    }
   }
 
   function renderCharGrid() {
@@ -802,13 +828,17 @@ const API = 'https://rainbowkidz-api.irunaru.workers.dev/api/v1';
       return 0; // 같은 그룹 내 기존 순서(점수순) 유지
     });
 
-    document.getElementById('charCount').textContent = `${sorted.length}명 (최근 활동순)`;
+    document.getElementById('charCount').textContent = sorted.length ? `${sorted.length}명 (최근 활동순)` : '';
+    if (!sorted.length) {
+      grid.innerHTML = '<div class="state-box" style="width:min(88vw,420px)"><div class="state-icon">🌈</div><div class="state-text">아직 친구가 없어요</div><div class="state-sub">곧 친구들이 모일 거예요</div></div>';
+      return;
+    }
     grid.innerHTML = sorted.map(c => {
       const isUnread  = getVisit(c.id) === 0;
       const charTime  = c.created_at ? new Date(c.created_at).getTime() : 0;
       const isNewChar = isTransfer(charTime);
       const imgHtml = c.image_url
-        ? `<img src="${esc(c.image_url)}" alt="${esc(c.display_name)}" data-emoji="${esc(c.emoji||'🙂')}" onerror="this.parentElement.removeChild(this);this.parentElement.textContent=this.dataset.emoji">`
+        ? `<img src="${esc(c.image_url)}" alt="${esc(c.display_name)}" data-emoji="${esc(c.emoji||'🙂')}" onerror="var p=this.parentElement;if(p)p.textContent=this.dataset.emoji">`
         : '';
       const name = c.display_name.length > 5 ? c.display_name.slice(0,5)+'…' : c.display_name;
       const badge = isNewChar ? '<div class="new-char-badge">전학생</div>' : (isUnread ? '<div class="unread-badge"></div>' : '');
@@ -836,7 +866,8 @@ const API = 'https://rainbowkidz-api.irunaru.workers.dev/api/v1';
       document.getElementById('loadMoreBtn').classList.add('hidden');
     }
     try {
-      const r = await fetch(`${API}/timeline?sort=${currentSort}&limit=${FEED_LIMIT}&offset=${feedOffset}`);
+      const r = await fetchT(`${API}/timeline?sort=${currentSort}&limit=${FEED_LIMIT}&offset=${feedOffset}`);
+      if (!r.ok) throw new Error('feed_load_failed');
       const d = await r.json();
       const newPosts = d.posts || [];
       feedPosts = reset ? newPosts : [...feedPosts, ...newPosts];
@@ -844,8 +875,11 @@ const API = 'https://rainbowkidz-api.irunaru.workers.dev/api/v1';
       feedOffset += newPosts.length;
       renderFeed(reset);
     } catch {
-      document.getElementById('feedSection').innerHTML =
-        '<div style="padding:24px;color:var(--sub);text-align:center;font-size:14px;">불러오기 실패</div>';
+      if (reset || !feedPosts.length) {
+        document.getElementById('feedSection').innerHTML =
+          '<div class="state-box"><div class="state-icon">😢</div><div class="state-text">이야기를 불러오지 못했어요</div><div class="state-sub">잠시 뒤에 다시 눌러보세요</div><button class="retry-btn" onclick="loadFeed(true)">다시 불러오기</button></div>';
+        document.getElementById('loadMoreBtn').classList.add('hidden');
+      }
     }
   }
 
@@ -887,11 +921,11 @@ const API = 'https://rainbowkidz-api.irunaru.workers.dev/api/v1';
 
     let avatarHtml;
     if (isSystem && p.character_image_url) {
-      avatarHtml = `<img src="${esc(p.character_image_url)}" alt="${esc(authorName)}" data-emoji="${esc(p.character_emoji||'👤')}" onerror="this.parentElement.removeChild(this);this.parentElement.textContent=this.dataset.emoji">`;
+      avatarHtml = `<img src="${esc(p.character_image_url)}" alt="${esc(authorName)}" data-emoji="${esc(p.character_emoji||'👤')}" onerror="var p=this.parentElement;if(p)p.textContent=this.dataset.emoji">`;
     } else if (isSystem) {
       avatarHtml = esc(p.character_emoji || '👤');
     } else if (p.guest_image_url) {
-      avatarHtml = `<img src="${esc(p.guest_image_url)}" alt="${esc(authorName)}" onerror="this.parentElement.removeChild(this);this.parentElement.textContent='🗣️'">`;
+      avatarHtml = `<img src="${esc(p.guest_image_url)}" alt="${esc(authorName)}" onerror="var p=this.parentElement;if(p)p.textContent='🗣️'">`;
     } else {
       avatarHtml = '🗣️';
     }
@@ -1006,7 +1040,7 @@ const API = 'https://rainbowkidz-api.irunaru.workers.dev/api/v1';
     document.getElementById('detailOverlay').classList.remove('hidden');
     fetch(`${API}/posts/${postId}/view`, { method:'POST' }).catch(() => {});
     try {
-      const r = await fetch(`${API}/posts/${postId}`);
+      const r = await fetchT(`${API}/posts/${postId}`);
       const d = await r.json();
       if (!d.ok) { document.getElementById('dBody').textContent = '불러올 수 없어요'; return; }
       const p = d.post;
@@ -1177,7 +1211,7 @@ const API = 'https://rainbowkidz-api.irunaru.workers.dev/api/v1';
   async function submitComment() {
     if (!currentPost) return;
     if (!myNickname && guestId) {
-      try { const m = await fetch(apiUrl('/me', true), { credentials:'include' }); if (m.ok) { const md = await m.json(); myNickname = md.guest?.nickname || null; } } catch {}
+      try { const m = await fetchT(apiUrl('/me', true), { credentials:'include' }); if (m.ok) { const md = await m.json(); myNickname = md.guest?.nickname || null; } } catch {}
       if (!myNickname) myNickname = localStorage.getItem('rkNickname');
     }
     if (!myNickname) { pendingAction = 'comment'; openNickModal('댓글을 쓰려면 닉네임이 필요해요!'); return; }
@@ -1214,7 +1248,7 @@ const API = 'https://rainbowkidz-api.irunaru.workers.dev/api/v1';
     setVisit(c.id); renderCharGrid();
     const av = document.getElementById('pAvatar');
     if (c.image_url) {
-      av.innerHTML = `<img src="${esc(c.image_url)}" data-lightbox="1" data-lb-src="${esc(c.image_url)}" alt="${esc(c.display_name)}" data-emoji="${esc(c.emoji||'🙂')}" onerror="this.parentElement.removeChild(this);this.parentElement.textContent=this.dataset.emoji">`;
+      av.innerHTML = `<img src="${esc(c.image_url)}" data-lightbox="1" data-lb-src="${esc(c.image_url)}" alt="${esc(c.display_name)}" data-emoji="${esc(c.emoji||'🙂')}" onerror="var p=this.parentElement;if(p)p.textContent=this.dataset.emoji">`;
       av.querySelector('img') && (av.querySelector('img').onclick = (e) => {
         e.stopPropagation();
         window.__openLightbox && window.__openLightbox(c.image_url, c.display_name);
@@ -1248,7 +1282,7 @@ const API = 'https://rainbowkidz-api.irunaru.workers.dev/api/v1';
   // ── 글쓰기
   async function openWrite() {
     if (!myNickname && guestId) {
-      try { const m = await fetch(apiUrl('/me', true), { credentials:'include' }); if (m.ok) { const md = await m.json(); myNickname = md.guest?.nickname || null; } } catch {}
+      try { const m = await fetchT(apiUrl('/me', true), { credentials:'include' }); if (m.ok) { const md = await m.json(); myNickname = md.guest?.nickname || null; } } catch {}
       if (!myNickname) myNickname = localStorage.getItem('rkNickname');
     }
     if (!myNickname) { pendingAction = 'write'; openNickModal('글을 쓰려면 닉네임이 필요해요!'); return; }
@@ -1397,9 +1431,11 @@ const API = 'https://rainbowkidz-api.irunaru.workers.dev/api/v1';
   ];
 
   async function init() {
-    await initGuest();
-    await Promise.all([loadNotices(), loadCharacters(), loadFeed(true)]);
-    document.getElementById('globalLoader').classList.add('hidden');
+    const hideLoader = () => document.getElementById('globalLoader').classList.add('hidden');
+    setTimeout(hideLoader, 1200); // 로더는 최대 1.2초, 이후 섹션별 스켈레톤/상태 표시
+    initGuest(); // 콘텐츠 로딩과 병렬
+    await Promise.allSettled([loadNotices(), loadCharacters(), loadFeed(true)]);
+    hideLoader();
     // mypage.html의 글쓰기 버튼에서 #write 해시로 넘어온 경우 모달 자동 열기
     if (location.hash === '#write') {
       history.replaceState(null, '', location.pathname);
@@ -1426,6 +1462,9 @@ const API = 'https://rainbowkidz-api.irunaru.workers.dev/api/v1';
   if (typeof handleProfileOverlay === 'function') window.handleProfileOverlay = handleProfileOverlay;
   if (typeof handleWriteOverlay === 'function') window.handleWriteOverlay = handleWriteOverlay;
   if (typeof loadMore === 'function') window.loadMore = loadMore;
+  window.loadFeed = loadFeed;
+  window.loadCharacters = loadCharacters;
+  window.loadNotices = loadNotices;
 
   // ── 무한 스크롤 (SAFE)
   let feedIO = null;

@@ -99,11 +99,11 @@
   img[data-lightbox="1"]{cursor:zoom-in}
 
     /* ── 2027 새해 테마 ── */
-    :root { --bg:#ffe0e0; --accent:#e8590c; --border:#f3d9a4; }
-    .header { background:linear-gradient(90deg,#ff8787,#e03131); border-bottom:none; }
-    .logo-main { color:#7a2e0e; }
-    .logo-sub { color:#9a4a12; font-weight:700; }
-    .notice-card { border-left:6px solid #e8590c; background:linear-gradient(180deg,#fffdf5,#fff8e6); }
+    :root { --bg:#FFF9F0; --accent:#C94F6D; --border:#F3E2CF; }
+    .header { background:rgba(255,255,255,.86); border-bottom:1px solid rgba(243,226,207,.9); }
+    .logo-main { color:#454545; }
+    .logo-sub { color:#6F6A63; font-weight:600; }
+    .notice-card { border-left:6px solid #FFD98E; background:linear-gradient(135deg,#FFFDF7,#FFF3D9); }
   
     /* ===== Rainbow Little World (2026-12-25 redesign) ===== */
     :root{
@@ -271,6 +271,14 @@
     .confirm-btn.yes{background:#FFD9E1;color:#8E2440;border:none}
     .confirm-btn.no{background:var(--cream);border:1px solid var(--border);color:var(--text)}
     @media (max-width:480px){.container{padding:14px 14px 128px}.profile-card{padding:20px}}
+
+    .state-box{background:#fff;border:1px dashed var(--border);border-radius:24px;padding:36px 20px;text-align:center;color:var(--sub);box-shadow:var(--shadow-card)}
+    .state-box .state-icon{font-size:44px;margin-bottom:10px}
+    .state-box .state-text{font-size:15px;font-weight:800;color:var(--text);margin-bottom:6px}
+    .state-box .state-sub{font-size:13px;margin-bottom:16px}
+    .retry-btn{padding:11px 26px;background:linear-gradient(120deg,var(--pink),var(--butter));color:#454545;border:none;border-radius:var(--radius-pill);font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;min-height:44px;box-shadow:0 8px 20px rgba(255,183,197,.45)}
+    #loader{transition:opacity .25s ease}
+    #loader.hidden{opacity:0;pointer-events:none}
   </style>
 </head>
 <body>
@@ -384,14 +392,21 @@
   };
 
   const setLoader = on => $('loader').classList.toggle('hidden', !on);
+  const fetchT = async (url, opts = {}, ms = 8000) => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), ms);
+    try { return await fetch(url, { ...opts, signal: ctrl.signal }); }
+    finally { clearTimeout(timer); }
+  };
+
 
   async function initGuest() {
     try {
-      const r = await fetch(`${API}/guest/init`, { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify({existing_gid:localStorage.getItem('rkGuestId')||null}) });
+      const r = await fetchT(`${API}/guest/init`, { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify({existing_gid:localStorage.getItem('rkGuestId')||null}) });
       if (r.ok) { const d = await r.json(); if (d.guest_id) { guestId = d.guest_id; localStorage.setItem('rkGuestId', d.guest_id); } }
     } catch {}
     try {
-      const r = await fetch(apiUrl('/me'), { credentials:'include' });
+      const r = await fetchT(apiUrl('/me'), { credentials:'include' });
       if (r.ok) {
         const d = await r.json();
         myNickname = d.guest?.nickname || null;
@@ -448,14 +463,17 @@
     finally { setLoader(false); $('avatarInput').value = ''; }
   }
 
+  let loadAllFailed = false;
   async function loadAll() {
+    loadAllFailed = false;
     try {
-      const pr = await fetch(apiUrl('/my/posts?limit=50&offset=0'), { credentials:'include' });
-      myPosts = pr.ok ? ((await pr.json()).posts || []) : [];
-    } catch { myPosts = []; }
+      const pr = await fetchT(apiUrl('/my/posts?limit=50&offset=0'), { credentials:'include' });
+      if (!pr.ok) throw new Error('my_posts_load_failed');
+      myPosts = (await pr.json()).posts || [];
+    } catch { myPosts = []; loadAllFailed = true; }
 
-    const yarPromises = myPosts.map(p => fetch(apiUrl(`/posts/${p.id}/yars`), {credentials:'include'}).then(r=>r.json()).catch(()=>({yarers:[]})));
-    const cmtPromises = myPosts.map(p => fetch(apiUrl(`/posts/${p.id}`),      {credentials:'include'}).then(r=>r.json()).catch(()=>({comments:[]})));
+    const yarPromises = myPosts.map(p => fetchT(apiUrl(`/posts/${p.id}/yars`), {credentials:'include'}).then(r=>r.json()).catch(()=>({yarers:[]})));
+    const cmtPromises = myPosts.map(p => fetchT(apiUrl(`/posts/${p.id}`),      {credentials:'include'}).then(r=>r.json()).catch(()=>({comments:[]})));
 
     try {
       const [yarRes, cmtRes] = await Promise.all([Promise.all(yarPromises), Promise.all(cmtPromises)]);
@@ -501,6 +519,7 @@
 
   function renderPosts() {
     const sec = $('secPosts');
+    if (loadAllFailed) { sec.innerHTML = '<div class="state-box"><div class="state-icon">😢</div><div class="state-text">내 이야기를 불러오지 못했어요</div><div class="state-sub">잠시 뒤에 다시 눌러보세요</div><button class="retry-btn" onclick="retryLoadAll()">다시 불러오기</button></div>'; return; }
     if (!myPosts.length) { sec.innerHTML = '<div class="empty"><div style="font-size:48px;margin-bottom:12px;">🌈</div><div style="font-size:15px;font-weight:700;margin-bottom:6px;">아직 쓴 글이 없어요</div><div style="font-size:13px;margin-bottom:16px;">친구들에게 첫 이야기를 들려주세요!</div><button onclick="location.href=\'index.html#write\'" style="padding:10px 24px;background:var(--text);color:#fff;border:none;border-radius:var(--radius-pill);font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;">✏️ 첫 이야기 쓰기</button></div>'; return; }
     sec.innerHTML = myPosts.map(p => `
       <div class="post-card" data-post-id="${p.id}">
@@ -635,9 +654,17 @@
   $('writeNavBtn').addEventListener('click', e => { e.preventDefault(); location.href='index.html#write'; });
 
   // 초기화
+  window.retryLoadAll = async () => { await loadAll(); renderPosts(); };
   (async () => {
+    setTimeout(() => setLoader(false), 1200);
     try { await initGuest(); updateProfileUI(); await loadAll(); }
-    finally { setLoader(false); }
+    finally {
+      setLoader(false);
+      if (loadAllFailed) {
+        const sec = $('secPosts');
+        if (sec) sec.innerHTML = '<div class="state-box"><div class="state-icon">😢</div><div class="state-text">내 이야기를 불러오지 못했어요</div><div class="state-sub">잠시 뒤에 다시 눌러보세요</div><button class="retry-btn" onclick="retryLoadAll()">다시 불러오기</button></div>';
+      }
+    }
   })();
 
   // ===== Lightbox Overlay (SAFE) =====

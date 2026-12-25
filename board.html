@@ -137,11 +137,11 @@
     .nick-btn   { width:100%; padding:13px; background:var(--text); color:#fff; border:none; border-radius:12px; font-size:15px; font-weight:700; cursor:pointer; font-family:inherit; }
   
     /* ── 2027 새해 테마 ── */
-    :root { --bg:#ffe0e0; --accent:#e8590c; --border:#f3d9a4; }
-    .header { background:linear-gradient(90deg,#ff8787,#e03131); border-bottom:none; }
-    .logo-main { color:#7a2e0e; }
-    .logo-sub { color:#9a4a12; font-weight:700; }
-    .notice-card { border-left:6px solid #e8590c; background:linear-gradient(180deg,#fffdf5,#fff8e6); }
+    :root { --bg:#FFF9F0; --accent:#C94F6D; --border:#F3E2CF; }
+    .header { background:rgba(255,255,255,.86); border-bottom:1px solid rgba(243,226,207,.9); }
+    .logo-main { color:#454545; }
+    .logo-sub { color:#6F6A63; font-weight:600; }
+    .notice-card { border-left:6px solid #FFD98E; background:linear-gradient(135deg,#FFFDF7,#FFF3D9); }
   
     /* ===== Rainbow Little World (2026-12-25 redesign) ===== */
     :root{
@@ -297,6 +297,16 @@
     .back-btn{width:44px;height:44px;background:#fff;border:1px solid var(--border);color:var(--text)}
     .empty{background:#fff;border:1px dashed var(--border);border-radius:24px;padding:44px 20px;text-align:center;color:var(--sub)}
     @media (max-width:480px){.container{padding:14px 14px 128px}}
+
+    /* loading / empty / error states (2026-12-25 2차 점검) */
+    .state-box{background:#fff;border:1px dashed var(--border);border-radius:24px;padding:36px 20px;text-align:center;color:var(--sub);box-shadow:var(--shadow-card)}
+    .state-box .state-icon{font-size:44px;margin-bottom:10px}
+    .state-box .state-text{font-size:15px;font-weight:800;color:var(--text);margin-bottom:6px}
+    .state-box .state-sub{font-size:13px;margin-bottom:16px}
+    .retry-btn{padding:11px 26px;background:linear-gradient(120deg,var(--pink),var(--butter));color:#454545;border:none;border-radius:var(--radius-pill);font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;min-height:44px;box-shadow:0 8px 20px rgba(255,183,197,.45)}
+    .retry-btn:active{transform:scale(.97)}
+    #globalLoader,#loader{transition:opacity .25s ease}
+    #globalLoader.hidden,#loader.hidden{opacity:0;pointer-events:none}
   </style>
 </head>
 <body>
@@ -423,6 +433,13 @@
   const setYar = (id, v) => localStorage.setItem(`rkYar_${id}`, v ? '1' : '0');
 
   const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const fetchT = async (url, opts = {}, ms = 8000) => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), ms);
+    try { return await fetch(url, { ...opts, signal: ctrl.signal }); }
+    finally { clearTimeout(timer); }
+  };
+
   const relTime = d => {
     const s = (Date.now() - new Date(d)) / 1000;
     if (s < 60)     return '방금';
@@ -442,12 +459,12 @@
   // ── 게스트 초기화 ────────────────────────────────
   async function initGuest() {
     try {
-      const r = await fetch(`${API}/guest/init`, { method:'POST', credentials:'include' });
+      const r = await fetchT(`${API}/guest/init`, { method:'POST', credentials:'include' });
       if (!r.ok) return;
       const d = await r.json();
       guestId = d.guest_id;
       if (d.has_nickname) {
-        const m = await fetch(`${API}/me`, { credentials:'include' });
+        const m = await fetchT(`${API}/me`, { credentials:'include' });
         if (m.ok) { const md = await m.json(); myNickname = md.guest?.nickname || null; }
       }
       if (!myNickname) myNickname = localStorage.getItem('rkNickname');
@@ -466,7 +483,8 @@
   async function loadPosts(reset = false) {
     if (reset) { posts = []; offset = 0; }
     try {
-      const r = await fetch(`${API}/boards/classroom/posts?limit=${LIMIT}&offset=${offset}&sort=${currentSort}`);
+      const r = await fetchT(`${API}/boards/classroom/posts?limit=${LIMIT}&offset=${offset}&sort=${currentSort}`);
+      if (!r.ok) throw new Error('posts_load_failed');
       const d = await r.json();
       const newPosts = d.posts || [];
       posts = reset ? newPosts : [...posts, ...newPosts];
@@ -474,10 +492,14 @@
       offset += newPosts.length;
       renderPosts(reset);
     } catch (e) {
-      document.getElementById('postList').innerHTML = `
-        <div class="empty"><div class="empty-icon">😢</div>
-        <div class="empty-text">불러오기 실패</div>
-        <div class="empty-sub">${esc(e.message)}</div></div>`;
+      if (reset || !posts.length) {
+        document.getElementById('postList').innerHTML = `
+          <div class="state-box"><div class="state-icon">😢</div>
+          <div class="state-text">이야기를 불러오지 못했어요</div>
+          <div class="state-sub">잠시 뒤에 다시 눌러보세요</div>
+          <button class="retry-btn" onclick="loadPosts(true)">다시 불러오기</button></div>`;
+        document.getElementById('loadMoreBtn').classList.add('hidden');
+      }
     }
   }
 
@@ -568,7 +590,7 @@
     fetch(`${API}/posts/${postId}/view`, { method:'POST' }).catch(() => {});
 
     try {
-      const r = await fetch(`${API}/posts/${postId}`);
+      const r = await fetchT(`${API}/posts/${postId}`);
       const d = await r.json();
       if (!d.ok) { document.getElementById('dBody').textContent = '게시글을 불러올 수 없어요'; return; }
       const p = d.post;
@@ -852,9 +874,11 @@
 
   // ── 초기 로드 ────────────────────────────────────
   async function init() {
-    await initGuest();
-    await loadPosts(true);
-    document.getElementById('globalLoader').classList.add('hidden');
+    const hideLoader = () => document.getElementById('globalLoader').classList.add('hidden');
+    setTimeout(hideLoader, 1200);
+    initGuest();
+    await Promise.allSettled([loadPosts(true)]);
+    hideLoader();
   }
   init();
 </script>
