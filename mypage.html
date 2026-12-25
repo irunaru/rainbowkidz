@@ -2,8 +2,10 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>👤 내 페이지 - 무지개 유치원</title>
+  <meta name="description" content="내 이야기와 받은 야르, 댓글을 모아 보는 내 페이지예요.">
+  <meta name="theme-color" content="#FFF9F0">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -279,6 +281,43 @@
     .retry-btn{padding:11px 26px;background:linear-gradient(120deg,var(--pink),var(--butter));color:#454545;border:none;border-radius:var(--radius-pill);font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;min-height:44px;box-shadow:0 8px 20px rgba(255,183,197,.45)}
     #loader{transition:opacity .25s ease}
     #loader.hidden{opacity:0;pointer-events:none}
+
+    /* ===== 3차 감사 고도화 (2026-12-25) ===== */
+    :root{--sub:#5F594F;--sub2:#6E675C;--lavender:#D8C8F3}
+    html{scroll-behavior:smooth}
+    [id="friends"],[id="stories"]{scroll-margin-top:84px}
+    .top-nav{display:none}
+    @media (min-width:760px){
+      .top-nav{display:flex;align-items:center;gap:4px;margin-left:auto;margin-right:10px}
+      .top-nav a,.top-nav button{font-family:inherit;font-size:14px;font-weight:800;color:var(--sub);text-decoration:none;background:none;border:none;cursor:pointer;padding:10px 13px;border-radius:var(--radius-pill);min-height:44px;display:inline-flex;align-items:center}
+      .top-nav a:hover,.top-nav button:hover{background:#FFF3D9;color:var(--text)}
+      .top-nav a[aria-current="page"]{background:#E4F4EE;color:var(--text)}
+      .top-nav .top-write{background:linear-gradient(120deg,var(--pink),var(--butter));color:#454545;box-shadow:0 6px 16px rgba(255,183,197,.5)}
+    }
+    .quick-row{display:flex;gap:10px;padding:14px 20px 2px}
+    .quick-chip{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:52px;border-radius:18px;font-size:15px;font-weight:800;color:#454545;text-decoration:none;border:1px solid rgba(243,226,207,.9);background:#fff;box-shadow:var(--shadow-card);cursor:pointer;font-family:inherit;transition:transform .15s ease}
+    .quick-chip:hover{transform:translateY(-2px)}
+    .quick-chip .q-icon{font-size:21px}
+    .quick-chip.q-friends{background:#FFE9F0}.quick-chip.q-stories{background:#E4F4EE}.quick-chip.q-write{background:linear-gradient(120deg,var(--pink),var(--butter));border:none}
+    @media (max-width:480px){.quick-row{padding:12px 14px 0;gap:8px}.quick-chip{font-size:13.5px;min-height:50px;border-radius:16px}}
+    .char-group{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:var(--sub);margin-top:1px}
+    .char-group .g-dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+    .g-kindergarten .g-dot{background:#F28BAB}.g-daycare .g-dot{background:#4FB286}.g-teacher .g-dot{background:#9B7ED9}
+    .char-item:focus-visible{outline:3px solid rgba(201,79,109,.55);outline-offset:3px;border-radius:24px}
+    .feed-content{cursor:pointer;border-radius:14px}
+    .feed-content:focus-visible{outline:3px solid rgba(201,79,109,.55);outline-offset:3px}
+    .yar-btn{min-height:44px;padding:9px 16px}
+    .feed-time{font-size:12px}
+    .write-count{font-size:12px;color:var(--sub);text-align:right;padding:6px 20px 0}
+    .write-error[role="alert"]:not(:empty){background:#FFE9F0;border-radius:12px;padding:10px 14px;margin:8px 20px 0;font-weight:700}
+    .write-panel{max-height:92dvh;overflow-y:auto}
+    .write-preview-del{width:40px;height:40px;font-size:16px}
+    .profile-avatar{width:84px;height:84px;font-size:44px}
+    .profile-post{cursor:pointer}
+    .profile-post:focus-visible{outline:3px solid rgba(201,79,109,.55);outline-offset:2px}
+    .profile-close{width:44px;height:44px}
+    .comment-yar-btn{min-height:32px;padding:6px 8px}
+    @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
   </style>
 </head>
 <body>
@@ -287,10 +326,20 @@
   <div class="spinner"></div>
   <div style="font-size:13px;color:var(--sub);">불러오는 중...</div>
 </div>
-<div class="header">
-  <div class="header-inner"><div class="header-title">👤 내 페이지</div></div>
-</div>
-<div class="container">
+<header class="header">
+  <div class="header-inner">
+    <a class="back-btn" href="index.html" aria-label="홈으로 가기" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;">←</a>
+    <div class="header-title">👤 내 페이지</div>
+    <nav class="top-nav" aria-label="주요 메뉴">
+      <a href="index.html">🏠 홈</a>
+      <a href="index.html#friends">🐸 친구들</a>
+      <a href="index.html#stories">📝 이야기</a>
+      <a href="index.html#write" class="top-write" style="background:linear-gradient(120deg,var(--pink),var(--butter));color:#454545;">✏️ 글쓰기</a>
+      <a href="mypage.html" aria-current="page">👤 내 페이지</a>
+    </nav>
+  </div>
+</header>
+<main class="container">
   <div class="profile-card">
     <div class="profile-top">
       <div class="avatar-wrap" id="avatarWrap">
@@ -309,7 +358,7 @@
     <div class="nick-edit hidden" id="nickEdit">
       <div class="nick-edit-hint">한글·영문·숫자 1~10자. 이미 사용 중인 닉네임은 불가합니다.</div>
       <div class="nick-row">
-        <input class="nick-input" id="nickInput" placeholder="닉네임 입력" maxlength="10" autocomplete="off">
+        <input class="nick-input" id="nickInput" aria-label="닉네임" placeholder="닉네임 입력" maxlength="10" autocomplete="off">
         <button class="nick-save" id="nickSaveBtn" type="button">저장</button>
       </div>
       <div class="nick-msg" id="nickMsg"></div>
@@ -335,12 +384,12 @@
   <div id="secPosts"></div>
   <div id="secYars" class="hidden"></div>
   <div id="secComments" class="hidden"></div>
-</div>
-<div class="bottom-nav">
+</main>
+<nav class="bottom-nav" aria-label="아래 메뉴">
   <a href="index.html"><span class="nav-icon">🏠</span>홈</a>
   <a href="#" id="writeNavBtn" class="nav-create"><span class="nav-icon nav-create-icon">✏️</span>글쓰기</a>
-  <a href="mypage.html" class="active"><span class="nav-icon">👤</span>내 페이지</a>
-</div>
+  <a href="mypage.html" class="active" aria-current="page"><span class="nav-icon">👤</span>내 페이지</a>
+</nav>
 <div class="confirm-overlay hidden" id="confirmOverlay">
   <div class="confirm-box">
     <div class="confirm-title">글을 삭제할까요?</div>
