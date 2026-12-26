@@ -399,9 +399,12 @@
       .hero{margin:14px 14px 2px;border-radius:28px}
       .hero-text{left:10px;right:10px;bottom:10px}
       .hero-date{display:none}
+      .hero-scene{height:140px}
       .notice-section{padding:14px 14px 0}
       .section-header{padding:22px 14px 10px}
       .char-scroll-wrap{padding:4px 14px 12px}
+      .char-item{width:min(116px,calc((100vw - 50px)/3.5))}
+      .char-icon{width:calc(100% - 8px);height:auto;aspect-ratio:1;font-size:42px}
       .feed-section{padding:12px 14px 0}
       .tab-bar,.sort-tab-bar{margin:4px 14px 6px}
       .feed-card,.post-card{padding:17px;border-radius:22px}
@@ -495,7 +498,7 @@
 
 <main class="container">
   <section class="hero" aria-label="무지개 유치원 소개">
-    <svg class="hero-scene" viewBox="0 0 800 420" role="img" aria-label="무지개와 친구들 그림">
+    <svg class="hero-scene" viewBox="0 0 800 420" preserveAspectRatio="xMidYMin slice" role="img" aria-label="무지개와 친구들 그림">
       <defs>
         <linearGradient id="heroSky" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="#FFF6E3"/><stop offset="1" stop-color="#FFE3EA"/>
