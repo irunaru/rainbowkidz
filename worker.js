@@ -101,6 +101,33 @@ ${pastCmts.map((c) => "- " + c.body).join("\n")}` : "";
   }
 }
 __name(autoScheduleComments, "autoScheduleComments");
+async function recountCommentCounts(supabase) {
+  try {
+    const pRes = await supabase("/rest/v1/posts?select=id,comment_count&deleted_at=is.null&order=created_at.desc&limit=100");
+    if (!pRes.ok) return;
+    const posts = await pRes.json();
+    if (!posts.length) return;
+    const ids = posts.map((p) => p.id);
+    const cRes = await supabase(`/rest/v1/comments?select=post_id&post_id=in.(${ids.join(",")})&deleted_at=is.null&limit=10000`);
+    if (!cRes.ok) return;
+    const counts = {};
+    (await cRes.json()).forEach((c) => {
+      counts[c.post_id] = (counts[c.post_id] || 0) + 1;
+    });
+    for (const p of posts) {
+      const real = counts[p.id] || 0;
+      if (real !== (p.comment_count || 0)) {
+        await supabase(`/rest/v1/posts?id=eq.${p.id}`, {
+          method: "PATCH",
+          headers: { Prefer: "return=minimal" },
+          body: JSON.stringify({ comment_count: real })
+        });
+      }
+    }
+  } catch (e) {
+    console.error("[recount] error:", e?.message || e);
+  }
+}
 async function autoPostDaily(env, supabase, geminiGenerate) {
   const nowKST = new Date(Date.now() + 9 * 60 * 60 * 1e3);
   const todayKST = nowKST.toISOString().slice(0, 10);
@@ -248,6 +275,7 @@ var worker_default = {
       throw new Error(`gemini_parse_error: ${jsonStr.slice(0, 200)}`);
     }, "geminiGenerate");
     ctx.waitUntil(autoPostDaily(env, supabase, geminiGenerate));
+    ctx.waitUntil(recountCommentCounts(supabase));
   },
   async fetch(request, env, ctx) {
     const reqOrigin = request.headers.get("Origin") || "";
@@ -569,13 +597,23 @@ var worker_default = {
           });
         }
       }
+      let commentMap = null;
+      if (ids.length) {
+        const cmRes = await supabase(`/rest/v1/comments?select=post_id&post_id=in.(${ids.join(",")})&deleted_at=is.null&or=(scheduled_at.is.null,scheduled_at.lte.${(/* @__PURE__ */ new Date()).toISOString()})&limit=10000`);
+        if (cmRes.ok) {
+          commentMap = {};
+          (await cmRes.json()).forEach((c) => {
+            commentMap[c.post_id] = (commentMap[c.post_id] || 0) + 1;
+          });
+        }
+      }
       let posts = rows.map((p) => ({
         id: p.id,
         title: p.title,
         body: p.body,
         created_at: p.created_at,
         view_count: p.view_count || 0,
-        comment_count: p.comment_count || 0,
+        comment_count: commentMap ? (commentMap[p.id] || 0) : (p.comment_count || 0),
         yar_count: yarMap[p.id] || 0,
         author_type: p.author_type,
         is_mine: !!(myGid && p.guest_id && p.guest_id === myGid),
@@ -1044,10 +1082,6 @@ var worker_default = {
       });
       if (!cRes.ok) return bad("supabase_error", 502);
       const savedComment = (await cRes.json())[0];
-      await supabase("/rest/v1/rpc/increment_post_comment", {
-        method: "POST",
-        body: JSON.stringify({ post_id: Number(postId) })
-      });
       return json({ ok: true, comment: savedComment }, 201);
     }
     const deleteCommentMatch = path.match(/^\/api\/v1\/comments\/(\d+)$/);
@@ -1064,10 +1098,6 @@ var worker_default = {
         method: "PATCH",
         headers: { Prefer: "return=minimal" },
         body: JSON.stringify({ deleted_at: (/* @__PURE__ */ new Date()).toISOString() })
-      });
-      await supabase("/rest/v1/rpc/decrement_post_comment", {
-        method: "POST",
-        body: JSON.stringify({ post_id: Number(rows[0].post_id) })
       });
       return json({ ok: true });
     }
@@ -1215,12 +1245,6 @@ ${existing.map((cm) => `- ${cm.nickname || "\uB204\uAD70\uAC00"}: ${cm.body}`).j
       });
       if (!res.ok) return bad("supabase_error", 502);
       const savedCmt = (await res.json())[0];
-      if (!body?.scheduled_at) {
-        await supabase("/rest/v1/rpc/increment_post_comment", {
-          method: "POST",
-          body: JSON.stringify({ post_id: Number(post_id) })
-        });
-      }
       return json({ ok: true, comment: savedCmt }, 201);
     }
     const adminDelCommentMatch = path.match(/^\/api\/v1\/admin\/comments\/(\d+)$/);
@@ -1235,12 +1259,6 @@ ${existing.map((cm) => `- ${cm.nickname || "\uB204\uAD70\uAC00"}: ${cm.body}`).j
         body: JSON.stringify({ deleted_at: (/* @__PURE__ */ new Date()).toISOString() })
       });
       if (!res.ok) return bad("supabase_error", 502);
-      if (acRows.length && acRows[0].post_id) {
-        await supabase("/rest/v1/rpc/decrement_post_comment", {
-          method: "POST",
-          body: JSON.stringify({ post_id: Number(acRows[0].post_id) })
-        });
-      }
       return json({ ok: true });
     }
     const adminDelPostMatch = path.match(/^\/api\/v1\/admin\/posts\/(\d+)$/);
